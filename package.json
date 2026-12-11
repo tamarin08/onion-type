@@ -55,5 +55,6 @@
   "version": "1.0.0",
   "description": "Offline recursive writing studio",
   "author": "Onion Type",
-  "main": "desktop/main.cjs"
+  "main": "desktop/main.cjs",
+  "license": "Unlicense"
 }

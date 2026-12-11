@@ -71,6 +71,10 @@ See [DESKTOP.md](DESKTOP.md) for desktop details and [CONTRIBUTING.md](CONTRIBUT
 
 The packaged application has been checked with external web access blocked: startup, bundled fonts, document creation and duplication, snapshots, pass advancement, text export, bundle export/import, preferences across restarts, and a final draft larger than 64 KB saved while closing. A simulated failed save keeps the window open so the draft can be retried. The installer payload passes an archive integrity check.
 
+## License
+
+Onion Type is released under [The Unlicense](LICENSE), dedicating its original code to the public domain. Third-party dependencies retain their own licenses.
+
 ## Feedback
 
 Found an issue or have an idea? [Open an issue](https://github.com/tamarin08/onion-type/issues/new/choose). Include your Windows version and steps to reproduce the problem. Avoid attaching private manuscripts or database files.
