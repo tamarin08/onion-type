@@ -53,7 +53,7 @@
     "tailwindcss": "4.1.17",
     "typescript": "5.9.3"
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Offline recursive writing studio",
   "author": "Onion Type",
   "main": "desktop/main.cjs",

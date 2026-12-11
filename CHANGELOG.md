@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.1 — 2026-12-11
 
 - Correct onion-skin baselines after trailing hard breaks, including marked text, headings, lists, and task items.
 - Keep ghost tint independent of inline text colours and preserve ordered-list starting numbers.
