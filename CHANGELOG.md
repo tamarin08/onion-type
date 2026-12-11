@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Correct onion-skin baselines after trailing hard breaks, including marked text, headings, lists, and task items.
+- Keep ghost tint independent of inline text colours and preserve ordered-list starting numbers.
+- Add packaged-app alignment regression checks across all four themes.
+
 ## 1.0.0
 
 First packaged Windows release of Onion Type.

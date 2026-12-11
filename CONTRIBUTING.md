@@ -8,6 +8,7 @@ Use Node.js 22 or later and `npm ci` to install the locked dependencies.
 npm run typecheck
 npm run desktop:build
 npm run desktop:verify
+npm run desktop:verify-alignment
 ```
 
 Verification launches the packaged app with an isolated profile under `work/`. It does not use your normal manuscript database. It checks offline workflows, save failure recovery, long-draft persistence, and preferences across a restart.

@@ -97,7 +97,7 @@
   mix-blend-mode: var(--ghost-blend);
   transition: opacity 120ms ease, filter 120ms ease, transform 160ms ease, color 160ms ease;
 }
-.onion-ghost-layer * { pointer-events: none !important; user-select: none !important; -webkit-user-select: none !important; }
+.onion-ghost-layer * { color: inherit !important; background-color: transparent !important; pointer-events: none !important; user-select: none !important; -webkit-user-select: none !important; }
 .onion-ghost-layer blockquote { border-left-color: currentColor; }
 .onion-ghost-layer hr { border-top-color: currentColor; }
 .onion-ghost-layer code { background: transparent; outline: 1px dashed currentColor; outline-offset: -1px; }

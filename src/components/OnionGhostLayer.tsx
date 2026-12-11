@@ -31,6 +31,8 @@ export const OnionGhostLayer = memo(forwardRef<HTMLDivElement, GhostLayerProps>(
       className="onion-prose onion-ghost-layer absolute inset-x-0 top-0 z-[1]"
       style={{
         fontFamily: getFontCssFamily(font),
+        fontSize,
+        lineHeight,
         color,
         opacity: visible ? optics.opacity : 0,
         filter: optics.blurPx > 0 ? `blur(${optics.blurPx}px)` : "none",

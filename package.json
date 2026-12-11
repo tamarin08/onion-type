@@ -8,7 +8,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "desktop:build": "node scripts/build-desktop.mjs",
-    "desktop:verify": "node scripts/verify-desktop.mjs"
+    "desktop:verify": "node scripts/verify-desktop.mjs",
+    "desktop:verify-alignment": "node scripts/verify-onion-alignment.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",

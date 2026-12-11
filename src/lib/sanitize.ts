@@ -115,6 +115,8 @@ export function sanitizeEditorHtml(html: string): string {
           attrs.push(`data-checked="${val}"`);
         } else if (name === "data-color" && SAFE_COLOR_RE.test(val)) {
           attrs.push(`data-color="${escapeAttr(val)}"`);
+        } else if (tag === "ol" && name === "start" && /^-?\d+$/.test(val) && Number.isSafeInteger(Number(val))) {
+          attrs.push(`start="${Number(val)}"`);
         } else if (tag === "input" && name === "type" && val.toLowerCase() === "checkbox") {
           attrs.push('type="checkbox"');
         } else if (tag === "input" && name === "checked") {
@@ -184,6 +186,17 @@ export function prepareGhostHtml(html: string): string {
       if (!inner) return `<li${attrs}><p><br /></p></li>`;
       return `<li${attrs}><p>${inner}</p></li>`;
     }
+  );
+
+  // ProseMirror adds a rendering-only break after a final hard break. HTML
+  // serialization omits it, so the inert ghost must restore it to keep every
+  // following block on the same baseline (including breaks inside inline marks).
+  safe = safe.replace(
+    /<(p|h1|h2|h3)(\b[^>]*)>([\s\S]*?)<\/\1>/gi,
+    (match, tag: string, attrs: string, inner: string) =>
+      /<br\s*\/?>\s*(?:<\/(?:strong|b|em|i|u|s|del|code|sup|sub|mark|span)>\s*)*$/i.test(inner)
+        ? `<${tag}${attrs}>${inner}<br /></${tag}>`
+        : match
   );
 
   // Insert <br /> into empty text blocks so blank lines match ProseMirror trailing breaks
