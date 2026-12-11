@@ -1,0 +1,120 @@
+@import "tailwindcss";
+@import "./themes.css";
+@import "./studio.css";
+@import "./metro.css";
+
+/* One typesetting system for both editors and the inert onion skin. */
+.onion-prose {
+  font-size: var(--doc-font-size, 18px);
+  line-height: var(--doc-line-height, 1.78);
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  white-space: normal;
+  font-kerning: normal;
+  font-variant-ligatures: common-ligatures;
+  font-feature-settings: normal;
+  box-sizing: border-box;
+}
+.onion-active-editor > div,
+.onion-inactive-sleeping > div,
+.onion-inactive-awake > div { margin: 0; padding: 0; min-height: inherit; }
+.onion-prose .ProseMirror {
+  display: flow-root;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  min-height: inherit;
+  background: transparent;
+  caret-color: var(--caret-color);
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  white-space: break-spaces;
+  font-kerning: normal;
+  font-variant-ligatures: common-ligatures;
+  font-feature-settings: normal;
+}
+.onion-prose :is(p, h1, h2, h3) { white-space: break-spaces; word-wrap: break-word; overflow-wrap: break-word; }
+.onion-prose .ProseMirror > *:first-child,
+.onion-ghost-layer > *:first-child { margin-top: 0; }
+.onion-prose p { margin: 0 0 .85em; min-height: calc(1em * var(--doc-line-height, 1.78)); }
+.onion-prose p:empty::before { content: "\200b"; }
+.onion-prose h1 { font-size: 1.72em; line-height: 1.24; font-weight: 600; letter-spacing: -.02em; margin: .2em 0 .62em; }
+.onion-prose h2 { font-size: 1.34em; line-height: 1.32; font-weight: 600; letter-spacing: -.014em; margin: .7em 0 .5em; }
+.onion-prose h3 { font-size: 1.1em; line-height: 1.4; font-weight: 600; letter-spacing: -.005em; margin: .65em 0 .4em; }
+.onion-prose :is(strong, b) { font-weight: 700; }
+.onion-prose :is(em, i) { font-style: italic; }
+.onion-prose u { text-decoration: underline; text-underline-offset: .16em; text-decoration-thickness: 1.2px; }
+.onion-prose :is(s, del) { text-decoration: line-through; text-decoration-thickness: 1.25px; }
+.onion-prose code { font-family: var(--font-mono-ui); font-size: .86em; padding: .08em .34em; border-radius: var(--radius-sm); background: var(--code-bg); }
+.onion-prose sup { font-size: .72em; vertical-align: super; line-height: 0; }
+.onion-prose sub { font-size: .72em; vertical-align: sub; line-height: 0; }
+.onion-prose mark { border-radius: 2px; padding: .02em .16em; color: inherit; background-color: #d9a74a48; }
+.onion-prose blockquote { margin: .9em 0; padding: .12em 0 .12em 1.15em; border-left: 2.5px solid var(--quote-border); font-style: italic; }
+.onion-prose blockquote p:first-child { margin-top: 0; }
+.onion-prose blockquote p:last-child { margin-bottom: 0; }
+.onion-prose ul:not([data-type="taskList"]) { list-style-type: disc; padding-left: 1.55em; margin: 0 0 .85em; }
+.onion-prose ol { list-style-type: decimal; padding-left: 1.55em; margin: 0 0 .85em; }
+.onion-prose li { margin: .22em 0; }
+.onion-prose li > p { margin: 0 0 .24em; }
+.onion-prose li > p:last-child { margin-bottom: 0; }
+.onion-prose ul[data-type="taskList"] { list-style: none; padding-left: .15em; margin: 0 0 .85em; }
+.onion-prose ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: .55em; margin: .28em 0; }
+.onion-prose ul[data-type="taskList"] li > label { flex: 0 0 auto; margin-top: .32em; display: inline-flex; align-items: center; }
+.onion-prose ul[data-type="taskList"] li > label input[type="checkbox"] { width: .95em; height: .95em; accent-color: var(--accent); cursor: pointer; }
+.onion-prose ul[data-type="taskList"] li > div { flex: 1 1 auto; }
+.onion-prose ul[data-type="taskList"] li > div > p { margin: 0 0 .2em; }
+.onion-prose ul[data-type="taskList"] li > div > p:last-child { margin-bottom: 0; }
+.onion-prose ul[data-type="taskList"] li[data-checked="true"] > div { text-decoration: line-through; }
+.onion-prose hr { border: none; border-top: 1.25px solid var(--hr-color); margin: 1.55em 0; }
+
+/* These are real text, not onion text. Locking changes editability, never clarity. */
+.onion-reference-text,
+.onion-inactive-sleeping,
+.onion-inactive-awake,
+.onion-inactive-sleeping .ProseMirror,
+.onion-inactive-awake .ProseMirror,
+.onion-active-editor,
+.onion-active-editor .ProseMirror {
+  color: var(--ink-primary);
+  opacity: 1;
+  filter: none;
+  text-shadow: none;
+}
+.onion-inactive-sleeping .ProseMirror { cursor: default; caret-color: transparent; user-select: none; -webkit-user-select: none; }
+.onion-inactive-awake .ProseMirror { cursor: text; }
+
+/* Only this separate, inert layer is softened. No editable content lives inside it. */
+.onion-ghost-layer {
+  display: flow-root;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  pointer-events: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -webkit-touch-callout: none;
+  mix-blend-mode: var(--ghost-blend);
+  transition: opacity 120ms ease, filter 120ms ease, transform 160ms ease, color 160ms ease;
+}
+.onion-ghost-layer * { pointer-events: none !important; user-select: none !important; -webkit-user-select: none !important; }
+.onion-ghost-layer blockquote { border-left-color: currentColor; }
+.onion-ghost-layer hr { border-top-color: currentColor; }
+.onion-ghost-layer code { background: transparent; outline: 1px dashed currentColor; outline-offset: -1px; }
+.onion-ghost-layer mark { background-color: transparent; text-decoration: underline; text-decoration-color: currentColor; }
+.onion-pane-scroll { scrollbar-gutter: stable; }
+
+.onion-scroll { scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) transparent; }
+.onion-scroll::-webkit-scrollbar { width: 7px; height: 7px; }
+.onion-scroll::-webkit-scrollbar-track { background: transparent; }
+.onion-scroll::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 12px; }
+.onion-scroll::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); }
+.onion-range { appearance: none; height: 3px; border-radius: 8px; background: var(--border-strong); outline: none; cursor: pointer; }
+.onion-range::-webkit-slider-thumb { appearance: none; width: 13px; height: 13px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface-card); box-shadow: 0 0 0 1px var(--accent-ring); transition: box-shadow 150ms; }
+.onion-range::-webkit-slider-thumb:hover { box-shadow: 0 0 0 4px var(--accent-soft); }
+.onion-range::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface-card); cursor: pointer; }
+.onion-range:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

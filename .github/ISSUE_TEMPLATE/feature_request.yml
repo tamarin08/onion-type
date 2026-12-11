@@ -1,0 +1,11 @@
+name: Feature idea
+description: Suggest a writing or revision improvement.
+title: "[Idea]: "
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help your writing process?
+      description: Describe the problem and how you would like Onion Type to help.
+    validations:
+      required: true

@@ -1,0 +1,14 @@
+node_modules/
+.next/
+release/
+work/
+.artifacts/
+outputs/
+public/downloads/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+npm-debug.log*
+.DS_Store
+Thumbs.db
