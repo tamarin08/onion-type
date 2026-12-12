@@ -75,6 +75,7 @@ jobs:
         if: failure()
         with:
           name: diagnostics-${{ matrix.label }}
+          include-hidden-files: true
           path: .artifacts/*
           if-no-files-found: ignore
           retention-days: 7

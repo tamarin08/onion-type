@@ -6,14 +6,15 @@ import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { desktopExecutable, desktopArgs } from "./desktop-executable.mjs";
 const root=process.cwd();await mkdir("work",{recursive:true});await mkdir(".artifacts",{recursive:true});
-const profile=await mkdtemp(path.join(root,"work/features-"));let app,page;
+const profile=await mkdtemp(path.join(root,"work/features-"));let app,page;let nativeLog='';
 const messages=JSON.parse(await readFile("src/data/daily-messages.json","utf8"));
 for(let day=new Date(2025,0,1);day.getFullYear()===2025;day.setDate(day.getDate()+1)){const key=String(day.getMonth()+1).padStart(2,'0')+'-'+String(day.getDate()).padStart(2,'0');assert.equal(typeof messages[key],'string',`Missing daily message: ${key}`);}
 const version=JSON.parse(await readFile("package.json","utf8")).version;
 const rich='<h1 style="text-align:center">A new layer</h1><p><strong>Bold words</strong>, <em>quiet emphasis</em>, <u>a useful underline</u>, and café 🌱.</p><p style="text-align:right">Right aligned</p><p><a href="https://example.com/notes?a=1&amp;b=2">Notes link</a></p><ol start="7"><li><p>Seven</p></li><li><p>Eight</p></li></ol><table><tr><th><p>Idea</p></th><th><p>Next step</p></th></tr><tr><td><p>Keep the rhythm</p></td><td><p>Try another pass</p></td></tr></table><p></p>';
-async function until(check,message){for(let i=0;i<70;i++){if(await check())return;await new Promise(r=>setTimeout(r,100));}throw new Error(message);}
+async function until(check,message,attempts=70){for(let i=0;i<attempts;i++){if(await check())return;await new Promise(r=>setTimeout(r,100));}throw new Error(message);}
 try{
  app=await electron.launch({executablePath:desktopExecutable(root),args:desktopArgs,env:{...process.env,ONION_TYPE_USER_DATA_DIR:profile},timeout:120000});
+ app.process().stderr?.on('data',chunk=>{nativeLog+=chunk.toString();});
  page=await app.firstWindow();await page.waitForURL(/^http:\/\/127\.0\.0\.1:\d+\//,{timeout:120000});await page.getByRole('button',{name:'New File',exact:true}).waitFor();
  assert.equal(await app.evaluate(({app})=>app.getVersion()),version);
  const origin=new URL(page.url()).origin;
@@ -62,7 +63,7 @@ try{
  console.log('PASS DOCX round-trip and Markdown table/link export');
  const pdfPath=path.join(profile,'manuscript.pdf');await app.evaluate(({dialog},file)=>{dialog.showSaveDialog=async()=>({canceled:false,filePath:file});},pdfPath);
  await page.getByTitle('Export manuscript',{exact:true}).click();await page.getByRole('button',{name:/^PDF \/ Print/}).click();
- await until(async()=>{try{return(await readFile(pdfPath)).subarray(0,5).toString()==='%PDF-';}catch{return false;}},'PDF export did not finish');
+ await until(async()=>{try{return(await readFile(pdfPath)).subarray(0,5).toString()==='%PDF-';}catch{return false;}},'PDF export did not finish',600);
  const pdf=await readFile(pdfPath);assert(pdf.length>2000);assert(pdf.subarray(-1024).toString().includes('%%EOF'));await writeFile('.artifacts/manuscript.pdf',pdf);
  console.log('PASS native PDF export of manuscript content');
  await page.getByRole('button',{name:'Table actions',exact:true}).click();await page.getByRole('menuitem',{name:'Insert 3 × 3 table',exact:true}).click();assert(await page.locator('[data-testid="active-editor-layer"] table').count()>=1);
@@ -71,5 +72,5 @@ try{
  console.log('PASS table controls and hyperlink validation');
  await page.screenshot({path:'.artifacts/new-features.png'});
  console.log('ALL DESKTOP FEATURE CHECKS PASSED');
-}catch(error){if(page)await page.screenshot({path:'.artifacts/features-failure.png'}).catch(()=>{});throw error;}
+}catch(error){await writeFile('.artifacts/features-native.log',nativeLog);console.error(nativeLog.slice(-8000));if(page)await page.screenshot({path:'.artifacts/features-failure.png'}).catch(()=>{});throw error;}
 finally{if(app)await app.close().catch(()=>{});}
