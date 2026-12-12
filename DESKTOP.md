@@ -9,8 +9,8 @@ Download a package from [GitHub Releases](https://github.com/tamarin08/onion-typ
 | Windows 10/11, x64 | `Onion-Type-Setup.exe` | Run the installer; launch Onion Type from Start. |
 | macOS 12+, Apple Silicon | `Onion-Type-1.1.0-mac-arm64.dmg` | Open the disk image and drag Onion Type into Applications. |
 | macOS 12+, Intel | `Onion-Type-1.1.0-mac-x64.dmg` | Open the disk image and drag Onion Type into Applications. |
-| Linux, x64 | `Onion-Type-1.1.0-linux-x64.AppImage` | Make the file executable, then launch it. AppImage requires FUSE support. |
-| Debian/Ubuntu, x64 | `Onion-Type-1.1.0-linux-x64.deb` | Install with the system package installer. System libraries may need to be installed first. |
+| Linux, x64 | `Onion-Type-1.1.0-linux-x86_64.AppImage` | Make the file executable, then launch it. AppImage requires FUSE support. |
+| Debian/Ubuntu, x64 | `Onion-Type-1.1.0-linux-amd64.deb` | Install with the system package installer. System libraries may need to be installed first. |
 
 The application includes its runtime, fonts, and embedded database and works offline. Packages are unsigned. macOS packages are not notarized; macOS may block the first launch. See [Apple's guidance for opening an app from an unidentified developer](https://support.apple.com/en-us/102445). Windows may display an unknown-publisher warning.
 
