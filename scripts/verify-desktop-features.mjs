@@ -28,6 +28,14 @@ try{
  await page.getByRole('button',{name:'Enter fullscreen',exact:true}).click();
  await page.waitForFunction(()=>document.querySelector('.onion-desktop-stage').dataset.fullscreen==='true');
  assert(await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].isFullScreen()));
+ for(const [id,ratio] of [['16:10',1.6],['16:9',16/9],['4:3',4/3],['3:2',1.5]]){
+  await page.evaluate(id=>fetch('/api/settings',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({aspectRatio:id})}),id);
+  await page.reload({waitUntil:'networkidle'});
+  await page.waitForFunction(({id,ratio})=>{const el=document.querySelector('.onion-window-chassis');const b=el.getBoundingClientRect();return el.dataset.aspectRatio===id&&el.dataset.fit==='false'&&Math.abs(b.width/b.height-ratio)<.01;},{id,ratio});
+  assert(await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].isFullScreen()));
+ }
+ console.log('PASS aspect ratio presets retain their dimensions in native fullscreen');
+
  await page.keyboard.press('Escape');await page.waitForFunction(()=>document.querySelector('.onion-desktop-stage').dataset.fullscreen==='false');
  await page.keyboard.press('F11');await page.waitForFunction(()=>document.querySelector('.onion-desktop-stage').dataset.fullscreen==='true');
  await page.getByRole('button',{name:'Leave fullscreen',exact:true}).click();await page.waitForFunction(()=>document.querySelector('.onion-desktop-stage').dataset.fullscreen==='false');

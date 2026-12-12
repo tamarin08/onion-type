@@ -26,7 +26,7 @@ export function DesktopFrame({ children }: { children: React.ReactNode }) {
     const compute = () => {
       const vw = el.clientWidth;
       const vh = el.clientHeight;
-      if (fullscreen || vw < 820 || vh < 520 || preset.ratio === null) {
+      if (vw < 820 || vh < 520 || preset.ratio === null) {
         setBox({ width: vw, height: vh, isFit: true });
         return;
       }
