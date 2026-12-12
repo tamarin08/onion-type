@@ -2,13 +2,13 @@
 
 <p align="center">
 <a href="https://github.com/tamarin08/onion-type/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/tamarin08/onion-type?style=flat-square&color=984631&label=release"></a>
-<img alt="Windows 10 and 11, x64" src="https://img.shields.io/badge/Windows-10%20%2F%2011%20%C2%B7%20x64-343c42?style=flat-square">
+<img alt="Windows, macOS, Linux" src="https://img.shields.io/badge/desktop-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-343c42?style=flat-square">
 <img alt="Works offline" src="https://img.shields.io/badge/works-offline-5b7051?style=flat-square">
 </p>
 
 <p align="center"><strong>A quiet writing studio for finding what you almost meant.</strong><br>Keep the last draft beside you. Let it become a ghost beneath the next.</p>
 
-<p align="center"><a href="https://github.com/tamarin08/onion-type/releases/latest/download/Onion-Type-Setup.exe"><strong>Download for Windows</strong></a> &nbsp; · &nbsp; <a href="https://tamarin08.github.io/onion-type/">Explore the website</a> &nbsp; · &nbsp; <a href="https://github.com/tamarin08/onion-type/releases">Release notes</a></p>
+<p align="center"><a href="https://github.com/tamarin08/onion-type/releases/latest"><strong>Download Onion Type</strong></a> &nbsp; · &nbsp; <a href="https://tamarin08.github.io/onion-type/">Explore the website</a> &nbsp; · &nbsp; <a href="https://github.com/tamarin08/onion-type/releases">Release notes</a></p>
 
 ![Onion Type with a locked reference draft and an active writing pane](docs/assets/editor-literary.webp)
 
@@ -18,20 +18,27 @@ Onion Type is a **recursive writing tool**. Your previous pass stays in a locked
 
 - **Keep your reference steady.** The inactive draft starts locked; wake it when you want to edit it.
 - **Shape the ghost.** Adjust softness, tint, alignment, and visibility without changing the reference text.
+- **Trace Forward.** Copy the reference into the active draft, with a snapshot of existing work before replacing it.
+- **Clear the room.** Use native fullscreen to hide the taskbar or Dock.
+- **Pause for a moment.** A small, dismissible mindful message follows the local calendar, entirely offline.
 - **Keep your history.** Save snapshots and advance writing passes as the manuscript develops.
 - **Make the room yours.** Choose Literary Chic, Digital Terminal, Aqua Lab, or Frutiger Metro, with typography and layout preferences.
-- **Work offline.** The Windows edition includes its runtime, fonts, and local database. No account, Node.js installation, or database service is needed to write.
-- **Take your words with you.** Export text, Markdown, HTML, or an Onion Type bundle. Import a bundle to carry both writing layers into a new installation.
+- **Work offline.** The desktop editions include its runtime, fonts, and local database. No account, Node.js installation, or database service is needed to write.
+- **Take your words with you.** Import and export Word DOCX, text, Markdown, HTML, and Onion Type bundles; export PDF with the native Save dialog. Add links, tables, headings, lists, and paragraph alignment. Import a bundle to carry both writing layers into a new installation.
 
 ## Install
 
-1. Download **[Onion-Type-Setup.exe](https://github.com/tamarin08/onion-type/releases/latest/download/Onion-Type-Setup.exe)** from the latest release.
-2. Run the installer and finish setup.
-3. Open **Onion Type** from the Start menu or desktop shortcut.
+Download the package for your computer from the **[latest release](https://github.com/tamarin08/onion-type/releases/latest)**.
 
-**Requirements:** 64-bit Windows 10 or Windows 11. Installation and writing work offline after downloading the installer. This release is unsigned; Windows may display an unknown-publisher warning.
+| Platform | Package | Install |
+| --- | --- | --- |
+| Windows 10 / 11, x64 | `Onion-Type-Setup.exe` | Run setup, then open Onion Type from Start. |
+| macOS 12+, Apple Silicon or Intel | Matching `mac-arm64.dmg` or `mac-x64.dmg` | Open the disk image and drag Onion Type into Applications. |
+| Linux x64 | AppImage or Debian/Ubuntu `.deb` | Make the AppImage executable, or install the Debian package. |
 
-Your manuscripts and preferences live in `%APPDATA%\Onion Type\database`. Use **Onion Type bundle** export to back up or transfer a manuscript. Uninstalling the app does not deliberately remove that data folder. Existing documents from a separate web deployment are not bundled into the installer.
+The packages are unsigned. Windows may show an unknown-publisher warning; macOS may require the [Open Anyway procedure](https://support.apple.com/en-us/102445). Linux AppImage requires FUSE, and Debian packages may need system dependencies. Once those platform requirements are present, writing works offline.
+
+Documents stay in your operating system's application-data directory. See [DESKTOP.md](DESKTOP.md) for exact paths and install steps. Use **Onion Type bundle** export to back up or transfer both writing layers and snapshots.
 
 ## Find your atmosphere
 
@@ -42,7 +49,7 @@ Your manuscripts and preferences live in `%APPDATA%\Onion Type\database`. Use **
 
 The app also includes **Aqua Lab** and **Frutiger Metro**. See the [project website](https://tamarin08.github.io/onion-type/) for a closer look.
 
-## Build the Windows app
+## Build the desktop app
 
 Install **Node.js 22 or later**, then run from the repository root:
 
@@ -59,7 +66,7 @@ Or double-click `BUILD-WINDOWS.cmd` to install dependencies and create the insta
 | Installer | `release/Onion-Type-Setup.exe` |
 | Unpacked application | `release/win-unpacked/Onion Type.exe` |
 
-The unpacked executable needs the files beside it; distribute the installer for a normal installation. The **Windows build** GitHub Actions workflow can build and verify an installer on a hosted Windows runner.
+The unpacked executable needs the files beside it; distribute the installer for a normal installation. The **Desktop builds** workflow builds and checks Windows x64, macOS Apple Silicon, macOS Intel, and Linux x64 on native runners. Run `npm run desktop:verify-alignment` and `npm run desktop:verify-features` for the alignment and Word/fullscreen/Trace Forward checks. Build on the target operating system; see [DESKTOP.md](DESKTOP.md) for all package locations.
 
 ## How it is packaged
 
@@ -77,7 +84,7 @@ Onion Type is released under [The Unlicense](LICENSE), dedicating its original c
 
 ## Feedback
 
-Found an issue or have an idea? [Open an issue](https://github.com/tamarin08/onion-type/issues/new/choose). Include your Windows version and steps to reproduce the problem. Avoid attaching private manuscripts or database files.
+Found an issue or have an idea? [Open an issue](https://github.com/tamarin08/onion-type/issues/new/choose). Include your operating system version and steps to reproduce the problem. Avoid attaching private manuscripts or database files.
 
 ---
 

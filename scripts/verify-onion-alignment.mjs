@@ -1,3 +1,4 @@
+import { desktopExecutable, desktopArgs } from "./desktop-executable.mjs";
 import { _electron as electron } from "playwright";
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
@@ -12,11 +13,12 @@ const cases=[
  ['blank-lines','<p></p><h2></h2><p>Text after empty blocks.</p>'],
  ['aligned-colour','<p style="text-align:center"><span style="color:#ff0000">Centred words</span></p><p style="text-align:right">Right aligned</p><p style="text-align:justify">'+('An evenly spaced paragraph of words. '.repeat(12))+'</p>'],
  ['lists','<ol start="7"><li><p>Seven</p></li><li><p>Eight<br></p></li></ol><blockquote><p>A thought<br></p></blockquote><p>After the quote.</p>'],
+ ['table','<table><tr><th><p>First column</p></th><th><p>Second column</p></th></tr><tr><td><p>Text<br></p></td><td><p>Another thought</p></td></tr></table><p>After the table.</p>'],
  ['tasks','<ul data-type="taskList"><li data-type="taskItem" data-checked="true"><label><input type="checkbox" checked><span></span></label><div><p>First task<br></p></div></li></ul><p>After the task.</p>']
 ];
 let app;const results=[];
 try{
- app=await electron.launch({executablePath:process.env.ONION_TEST_EXECUTABLE||path.join(root,'release/win-unpacked/Onion Type.exe'),args:['--disable-gpu'],env:{...process.env,ONION_TYPE_USER_DATA_DIR:profile},timeout:120000});
+ app=await electron.launch({executablePath:desktopExecutable(root),args:desktopArgs,env:{...process.env,ONION_TYPE_USER_DATA_DIR:profile},timeout:120000});
  const page=await app.firstWindow();await page.waitForURL(/^http:\/\/127\.0\.0\.1:\d+\//,{timeout:120000});await page.getByRole('button',{name:'New File',exact:true}).waitFor();
  const origin=new URL(page.url()).origin;
  for(const theme of ['literary','terminal','frutiger','metro']){

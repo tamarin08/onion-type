@@ -1,3 +1,4 @@
+import { importWord } from "@/lib/word-files";
 import { db } from "@/db";
 import { documents } from "@/db/schema";
 import { ensureSeeded, serializeDocument } from "@/lib/db-helpers";
@@ -11,12 +12,12 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const MAX_BYTES = 2 * 1024 * 1024; // 2MB text manuscript limit
+const MAX_BYTES = 10 * 1024 * 1024;
 
 function stripExtension(filename: string): string {
   return filename
     .replace(/\.onion\.json$/i, "")
-    .replace(/\.(txt|md|markdown|html|htm|json)$/i, "")
+    .replace(/\.(txt|md|markdown|html|htm|json|docx)$/i, "")
     .replace(/[_-]+/g, " ")
     .trim();
 }
@@ -28,6 +29,7 @@ export async function POST(request: Request) {
 
     let filename = "Imported Manuscript.txt";
     let rawText = "";
+    let wordHtml: string | null = null;
     let targetPane: "inactive" | "active" | "both" = "inactive";
     let titleOverride = "";
 
@@ -49,13 +51,16 @@ export async function POST(request: Request) {
       }
       if (file.size > MAX_BYTES) {
         return Response.json(
-          { error: "File exceeds the 2 MB manuscript size limit." },
+          { error: "File exceeds the 10 MB manuscript size limit." },
           { status: 400 }
         );
       }
 
       filename = file.name || filename;
-      rawText = await file.text();
+      if (filename.toLowerCase().endsWith(".docx")) {
+        try { wordHtml = await importWord(Buffer.from(await file.arrayBuffer())); }
+        catch (error) { return Response.json({ error: error instanceof Error ? error.message : "Could not read this Word document." }, { status: 400 }); }
+      } else rawText = await file.text();
     } else {
       const body = await request.json();
       if (typeof body?.filename === "string") filename = body.filename;
@@ -71,6 +76,9 @@ export async function POST(request: Request) {
     }
 
     const lower = filename.toLowerCase();
+    if (!/\.(txt|text|md|markdown|html|htm|json|docx)$/i.test(lower)) return Response.json({ error: "Choose a DOCX, text, Markdown, HTML, or Onion Type bundle file." }, { status: 400 });
+    if (lower.endsWith(".docx") && wordHtml === null) return Response.json({ error: "Upload Word files using the file picker." }, { status: 400 });
+    if (rawText.length > 2_000_000) return Response.json({ error: "This manuscript is too large to import." }, { status: 400 });
     let title = titleOverride || stripExtension(filename) || "Imported Manuscript";
     let subtitle = `Imported from ${filename}`;
     let inactiveContent = "";
@@ -131,7 +139,8 @@ export async function POST(request: Request) {
       }
     } else {
       let convertedHtml = "";
-      if (lower.endsWith(".md") || lower.endsWith(".markdown")) {
+      if (wordHtml !== null) convertedHtml = wordHtml;
+      else if (lower.endsWith(".md") || lower.endsWith(".markdown")) {
         convertedHtml = markdownToSafeHtml(rawText);
       } else if (lower.endsWith(".html") || lower.endsWith(".htm")) {
         const bodyMatch = rawText.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
@@ -150,6 +159,7 @@ export async function POST(request: Request) {
       }
     }
 
+    if (inactiveContent.length > 500_000 || activeContent.length > 500_000) return Response.json({ error: "The converted manuscript exceeds the text size limit." }, { status: 400 });
     const now = new Date();
     const [created] = await db
       .insert(documents)

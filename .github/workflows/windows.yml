@@ -1,4 +1,4 @@
-name: Windows build
+name: Desktop builds
 
 on:
   workflow_dispatch:
@@ -12,13 +12,26 @@ permissions:
   contents: read
 
 concurrency:
-  group: windows-${{ github.ref }}
+  group: desktop-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
-    runs-on: windows-latest
-    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            label: Windows-x64
+          - os: ubuntu-22.04
+            label: Linux-x64
+          - os: macos-15
+            label: macOS-arm64
+          - os: macos-15-intel
+            label: macOS-x64
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.label }}
+    timeout-minutes: 35
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
@@ -28,27 +41,40 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Linux desktop libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb openbox libfuse2 libgtk-3-0 libnss3 libgbm1
       - run: npm ci
       - run: npm run desktop:build
-      - run: npm run desktop:verify
-      - run: npm run desktop:verify-alignment
-      - name: Hash the installer
-        shell: pwsh
+      - name: Desktop checks
+        if: runner.os != 'Linux'
+        run: npm run desktop:verify
+      - name: Alignment checks
+        if: runner.os != 'Linux'
+        run: npm run desktop:verify-alignment
+      - name: Feature checks
+        if: runner.os != 'Linux'
+        run: npm run desktop:verify-features
+      - name: Linux desktop checks
+        if: runner.os == 'Linux'
         run: |
-          $hash = (Get-FileHash -Algorithm SHA256 'release/Onion-Type-Setup.exe').Hash.ToLower()
-          "$hash  Onion-Type-Setup.exe" | Set-Content -Encoding utf8 'release/SHA256SUMS.txt'
+          xvfb-run -a bash -c 'openbox >/tmp/onion-wm.log 2>&1 & wm=$!; trap "kill $wm 2>/dev/null || true" EXIT; npm run desktop:verify && npm run desktop:verify-alignment && npm run desktop:verify-features'
+      - run: node scripts/release-checksums.mjs
       - uses: actions/upload-artifact@v7.0.2
         with:
-          name: Onion-Type-Windows
+          name: Onion-Type-${{ matrix.label }}
           path: |
-            release/Onion-Type-Setup.exe
+            release/*.exe
+            release/*.dmg
+            release/*.AppImage
+            release/*.deb
             release/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@v7.0.2
         if: failure()
         with:
-          name: desktop-diagnostics
-          path: .artifacts/*.png
+          name: diagnostics-${{ matrix.label }}
+          path: .artifacts/*
           if-no-files-found: ignore
           retention-days: 7

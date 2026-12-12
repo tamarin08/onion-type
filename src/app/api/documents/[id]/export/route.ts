@@ -1,3 +1,4 @@
+import { exportWord } from "@/lib/word-files";
 import { db } from "@/db";
 import { documents } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -50,6 +51,7 @@ export async function GET(
     const { searchParams } = new URL(request.url);
     const format = (searchParams.get("format") ?? "md").toLowerCase();
     const layer = (searchParams.get("layer") ?? "active").toLowerCase();
+    if (!["md", "markdown", "txt", "html", "onion", "json", "docx", "print"].includes(format) || !["active", "inactive", "both"].includes(layer)) return Response.json({ error: "Unsupported export format or layer." }, { status: 400 });
     const base = safeFilename(doc.title);
 
     const pickHtml = () => {
@@ -86,6 +88,14 @@ export async function GET(
       });
     }
 
+    if (format === "docx") {
+      const file = await exportWord(pickHtml(), doc.title, layer === "inactive" ? doc.inactiveFont : doc.activeFont, doc.fontSize);
+      return new Response(new Uint8Array(file), { headers: {
+        "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "Content-Disposition": `attachment; filename="${base}.docx"`,
+      } });
+    }
+
     if (format === "txt") {
       const content = extractPlainText(pickHtml());
       return new Response(content, {
@@ -96,7 +106,7 @@ export async function GET(
       });
     }
 
-    if (format === "html") {
+    if (format === "html" || format === "print") {
       const htmlDoc = `<!doctype html>
 <html lang="en">
 <head>
@@ -106,17 +116,24 @@ export async function GET(
     body { max-width: 68ch; margin: 4rem auto; padding: 0 1.5rem; font-family: Georgia, serif; font-size: ${doc.fontSize}px; line-height: ${doc.lineHeight}; color: #1f1e1c; background: #fffdf9; }
     blockquote { border-left: 2px solid #a64b2a; margin-left: 0; padding-left: 1rem; color: #57534a; font-style: italic; }
     hr { border: none; border-top: 1px solid #ded9ce; margin: 2rem 0; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    th, td { border: 1px solid #c8c3ba; padding: .4em .6em; vertical-align: top; overflow-wrap: anywhere; }
+    th { background: #f1ede4; text-align: left; }
+    a { color: #984631; text-decoration: underline; }
+    @page { size: A4; margin: 20mm; }
+    @media print { body { margin: 0; padding: 0; max-width: none; background: white; } h1,h2,h3 { break-after: avoid; } tr { break-inside: avoid; } }
     code { font-family: monospace; background: #f1ede4; padding: 0.1rem 0.35rem; border-radius: 3px; }
   </style>
 </head>
 <body>
   ${sanitizeEditorHtml(pickHtml())}
+${format === "print" && searchParams.get("autoprint") === "1" ? "<script>window.addEventListener(\"load\",()=>window.print())</script>" : ""}
 </body>
 </html>`;
       return new Response(htmlDoc, {
         headers: {
           "Content-Type": "text/html; charset=utf-8",
-          "Content-Disposition": `attachment; filename="${base}.html"`,
+          "Content-Disposition": `${format === "print" ? "inline" : "attachment"}; filename="${base}.html"`,
         },
       });
     }

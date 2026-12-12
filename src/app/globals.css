@@ -2,6 +2,7 @@
 @import "./themes.css";
 @import "./studio.css";
 @import "./metro.css";
+@import "./theme-polish.css";
 
 /* One typesetting system for both editors and the inert onion skin. */
 .onion-prose {

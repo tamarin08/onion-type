@@ -13,7 +13,11 @@ function run(entry, args = []) {
 }
 run("node_modules/next/dist/bin/next", ["build"]);
 run("scripts/make-desktop-icon.cjs");
-run("node_modules/electron-builder/cli.js", ["--win", "nsis", "--x64", "--publish", "never", "--config", "electron-builder.config.cjs"]);
-mkdirSync("public/downloads", { recursive: true });
-copyFileSync("release/Onion-Type-Setup.exe", "public/downloads/Onion-Type-Setup.exe");
-console.log("Windows installer ready: release/Onion-Type-Setup.exe");
+const directoryOnly = process.argv.includes("--dir");
+const platform = process.platform === "darwin" ? "--mac" : process.platform === "linux" ? "--linux" : "--win";
+run("node_modules/electron-builder/cli.js", [platform, ...(directoryOnly ? ["--dir"] : []), "--" + process.arch, "--publish", "never", "--config", "electron-builder.config.cjs"]);
+if (process.platform === "win32" && !directoryOnly) {
+  mkdirSync("public/downloads", { recursive: true });
+  copyFileSync("release/Onion-Type-Setup.exe", "public/downloads/Onion-Type-Setup.exe");
+}
+console.log("Desktop packages ready in release/");

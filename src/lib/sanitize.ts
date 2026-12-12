@@ -1,6 +1,7 @@
 import { marked } from "marked";
 
 const ALLOWED_TAGS = new Set([
+  "a", "table", "thead", "tbody", "tfoot", "tr", "th", "td", "colgroup", "col",
   "p",
   "br",
   "h1",
@@ -28,7 +29,7 @@ const ALLOWED_TAGS = new Set([
   "hr",
 ]);
 
-const VOID_TAGS = new Set(["br", "hr", "input"]);
+const VOID_TAGS = new Set(["br", "hr", "input", "col"]);
 
 const SAFE_ALIGN = new Set(["left", "center", "right", "justify"]);
 const SAFE_COLOR_RE =
@@ -68,7 +69,7 @@ function escapeHtml(val: string): string {
 }
 
 /**
- * Strips disallowed elements (script, style, img, table, iframe, svg, forms)
+ * Strips disallowed elements (script, style, img, iframe, svg, forms)
  * and unsafe attributes while preserving simplified Google Docs prose formatting.
  */
 export function sanitizeEditorHtml(html: string): string {
@@ -115,6 +116,10 @@ export function sanitizeEditorHtml(html: string): string {
           attrs.push(`data-checked="${val}"`);
         } else if (name === "data-color" && SAFE_COLOR_RE.test(val)) {
           attrs.push(`data-color="${escapeAttr(val)}"`);
+        } else if (tag === "a" && name === "href" && /^(https?:\/\/|mailto:)/i.test(val)) {
+          attrs.push(`href="${escapeAttr(val.replace(/&amp;/gi, "&"))}"`, 'rel="noopener noreferrer"', 'target="_blank"');
+        } else if ((tag === "td" || tag === "th") && ["colspan", "rowspan"].includes(name) && /^\d{1,2}$/.test(val) && Number(val) > 0) {
+          attrs.push(`${name}="${Number(val)}"`);
         } else if (tag === "ol" && name === "start" && /^-?\d+$/.test(val) && Number.isSafeInteger(Number(val))) {
           attrs.push(`start="${Number(val)}"`);
         } else if (tag === "input" && name === "type" && val.toLowerCase() === "checkbox") {
@@ -147,7 +152,7 @@ export function prepareGhostHtml(html: string): string {
   let safe = sanitizeEditorHtml(html);
   if (!safe) return "";
 
-  const blockTags = "p|h1|h2|h3|ul|ol|li|blockquote|hr|div|label";
+  const blockTags = "p|h1|h2|h3|ul|ol|li|blockquote|hr|div|label|table|thead|tbody|tfoot|tr|th|td|colgroup|col";
 
   // Remove inter-block whitespace/newlines that ProseMirror strips on parse
   safe = safe.replace(
@@ -217,6 +222,8 @@ export function prepareGhostHtml(html: string): string {
 export function extractPlainText(html: string): string {
   if (!html) return "";
   return html
+    .replace(/<\/(td|th)>/gi, "\t")
+    .replace(/<\/tr>/gi, "\n")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/(p|h1|h2|h3|li|blockquote|div)>/gi, "\n")
     .replace(/<hr\s*\/?>/gi, "\n---\n")
@@ -268,6 +275,17 @@ export function htmlToMarkdown(html: string): string {
   if (!html) return "";
   let md = sanitizeEditorHtml(html);
 
+  md = md.replace(/<a[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (_match, href: string, label: string) => `[${label}](${href.replace(/&amp;/gi, "&").replace(/[()<>\s]/g, char => encodeURIComponent(char))})`);
+  md = md.replace(/<table[^>]*>([\s\S]*?)<\/table>/gi, (_match, table: string) => {
+    const rows = [...table.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)].map(row =>
+      [...row[1].matchAll(/<(?:td|th)[^>]*>([\s\S]*?)<\/(?:td|th)>/gi)].map(cell =>
+        extractPlainText(cell[1]).replace(/\|/g, "\\|").replace(/\n/g, " ").trim()));
+    if (!rows.length) return "";
+    const width = Math.max(...rows.map(row => row.length));
+    const line = (row: string[]) => "| " + Array.from({ length: width }, (_, i) => row[i] || "").join(" | ") + " |";
+    return "\n\n" + [line(rows[0]), line(Array(width).fill("---")), ...rows.slice(1).map(line)].join("\n") + "\n\n";
+  });
+
   md = md.replace(/<h1[^>]*>([\s\S]*?)<\/h1>/gi, "# $1\n\n");
   md = md.replace(/<h2[^>]*>([\s\S]*?)<\/h2>/gi, "## $1\n\n");
   md = md.replace(/<h3[^>]*>([\s\S]*?)<\/h3>/gi, "### $1\n\n");
@@ -300,8 +318,8 @@ export function htmlToMarkdown(html: string): string {
     return `- [ ] ${stripped}\n`;
   });
 
-  md = md.replace(/<ol[^>]*>([\s\S]*?)<\/ol>/gi, (_m, inner: string) => {
-    let i = 1;
+  md = md.replace(/<ol([^>]*)>([\s\S]*?)<\/ol>/gi, (_m, attrs: string, inner: string) => {
+    let i = Number(/start="(-?\d+)"/i.exec(attrs)?.[1] ?? 1);
     const list = inner.replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_lm, li: string) => {
       const text = li.replace(/<\/?p[^>]*>/gi, "").trim();
       return `${i++}. ${text}\n`;

@@ -18,7 +18,9 @@ import { extractPlainText, sanitizeEditorHtml } from "@/lib/sanitize";
 
 /* ==================== EXPORT DROPDOWN ==================== */
 
-export function ExportMenu({ docId }: { docId: string }) {
+export function ExportMenu({ docId, title, beforeExport }: { docId: string; title: string; beforeExport: () => Promise<boolean> }) {
+  const [exportError, setExportError] = useState("");
+  const [exportLayer, setExportLayer] = useState("active");
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -38,14 +40,25 @@ export function ExportMenu({ docId }: { docId: string }) {
     };
   }, [open]);
 
-  const download = (format: string, layer = "active") => {
-    setOpen(false);
-    const a = document.createElement("a");
-    a.href = `/api/documents/${docId}/export?format=${format}&layer=${layer}`;
-    a.rel = "noopener";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+  const download = async (format: string, layer = exportLayer) => {
+    const printTab = format === "pdf" && !window.onionDesktop ? window.open("about:blank", "_blank") : null;
+    setExportError("");
+    try {
+      if (!await beforeExport()) throw new Error("Save the latest changes before exporting.");
+      if (format === "pdf") {
+        if (window.onionDesktop) await window.onionDesktop.savePdf(docId, title, layer);
+        else {
+          if (!printTab) throw new Error("Allow a new tab to print or save this manuscript as PDF.");
+          printTab.opener = null;
+          printTab.location.href = `/api/documents/${docId}/export?format=print&layer=${layer}&autoprint=1`;
+        }
+      } else {
+        const a = document.createElement("a");
+        a.href = `/api/documents/${docId}/export?format=${format}&layer=${layer}`;
+        a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove();
+      }
+      setOpen(false);
+    } catch (error) { printTab?.close(); setExportError(error instanceof Error ? error.message : "Export failed. Please retry."); }
   };
 
   return (
@@ -64,11 +77,12 @@ export function ExportMenu({ docId }: { docId: string }) {
       {open && (
         <div className="absolute right-0 top-full z-50 mt-1.5 w-56 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--surface-popover)] p-1.5 text-[12px] shadow-xl">
           <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-[var(--ink-muted)]">
-            Active Draft
+            {exportLayer === "active" ? "Active Draft" : exportLayer === "inactive" ? "Reference Draft" : "Both Drafts"}
           </div>
+          <div className="export-layer-picker" role="group" aria-label="Choose export layer">{[["active", "Active"], ["inactive", "Reference"], ["both", "Both"]].map(([value, label]) => <button key={value} type="button" aria-pressed={exportLayer === value} onClick={() => setExportLayer(value)}>{label}</button>)}</div>
           <button
             type="button"
-            onClick={() => download("md", "active")}
+            onClick={() => download("md")}
             className="flex w-full items-center justify-between rounded-[var(--radius-sm)] px-2 py-1.5 text-left text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)]"
           >
             <span>Markdown</span>
@@ -76,7 +90,7 @@ export function ExportMenu({ docId }: { docId: string }) {
           </button>
           <button
             type="button"
-            onClick={() => download("txt", "active")}
+            onClick={() => download("txt")}
             className="flex w-full items-center justify-between rounded-[var(--radius-sm)] px-2 py-1.5 text-left text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)]"
           >
             <span>Plain Text</span>
@@ -84,13 +98,15 @@ export function ExportMenu({ docId }: { docId: string }) {
           </button>
           <button
             type="button"
-            onClick={() => download("html", "active")}
+            onClick={() => download("html")}
             className="flex w-full items-center justify-between rounded-[var(--radius-sm)] px-2 py-1.5 text-left text-[var(--ink-primary)] hover:bg-[var(--surface-subtle)]"
           >
             <span>Formatted HTML</span>
             <span className="text-[10.5px] text-[var(--ink-muted)]">.html</span>
           </button>
 
+          {[["docx", "Word document", ".docx"], ["pdf", "PDF / Print", ".pdf"]].map(([format, label, ext]) => <button key={format} type="button" onClick={() => void download(format)} className="export-extra"><span>{label}</span><span>{ext}</span></button>)}
+          {exportError && <p role="alert" className="export-error">{exportError}</p>}
           <div className="my-1.5 h-px bg-[var(--border-hairline)]" />
           <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-[var(--ink-muted)]">
             Dual-Layer Archive
@@ -103,6 +119,8 @@ export function ExportMenu({ docId }: { docId: string }) {
             <span>Both Panes (Notes)</span>
             <span className="text-[10.5px] text-[var(--ink-muted)]">.md</span>
           </button>
+          <button type="button" onClick={() => void download("docx", "both")} className="export-extra"><span>Both Panes (Word)</span><span>.docx</span></button>
+          <button type="button" onClick={() => void download("pdf", "both")} className="export-extra"><span>Both Panes (PDF)</span><span>.pdf</span></button>
           <button
             type="button"
             onClick={() => download("onion", "both")}

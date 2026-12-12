@@ -2,13 +2,14 @@
 
 Use Node.js 22 or later and `npm ci` to install the locked dependencies.
 
-## Windows desktop
+## Desktop builds
 
 ```powershell
 npm run typecheck
 npm run desktop:build
 npm run desktop:verify
 npm run desktop:verify-alignment
+npm run desktop:verify-features
 ```
 
 Verification launches the packaged app with an isolated profile under `work/`. It does not use your normal manuscript database. It checks offline workflows, save failure recovery, long-draft persistence, and preferences across a restart.
@@ -27,4 +28,4 @@ The browser edition requires a PostgreSQL connection in `DATABASE_URL` and the s
 
 Keep outputs, environment files, database folders, test profiles, and installers out of Git. Publish binaries as release assets. The website is served from `main:/docs` and uses relative asset URLs.
 
-For interface changes, include screenshots and describe the behavior. For editor or save changes, verify persistence with the packaged app. Keep pending drafts intact when a save fails.
+For interface changes, include screenshots and describe the behavior. For editor or save changes, verify persistence with the packaged app. Native build jobs run on Windows, macOS Apple Silicon, macOS Intel, and Ubuntu. On Linux, run the desktop checks under Xvfb with a window manager. Use `npm run desktop:build -- --dir` for a local unpacked test build. Keep pending drafts intact when a save fails.

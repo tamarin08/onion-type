@@ -2,10 +2,12 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { ASPECT_RATIO_PRESETS } from "@/lib/constants";
+import { useFullscreen } from "./FullscreenControl";
 import { useSettings } from "./SettingsContext";
 
 export function DesktopFrame({ children }: { children: React.ReactNode }) {
   const { settings } = useSettings();
+  const { fullscreen } = useFullscreen();
   const stageRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<{
     width: number;
@@ -24,7 +26,7 @@ export function DesktopFrame({ children }: { children: React.ReactNode }) {
     const compute = () => {
       const vw = el.clientWidth;
       const vh = el.clientHeight;
-      if (vw < 820 || vh < 520 || preset.ratio === null) {
+      if (fullscreen || vw < 820 || vh < 520 || preset.ratio === null) {
         setBox({ width: vw, height: vh, isFit: true });
         return;
       }
@@ -52,7 +54,7 @@ export function DesktopFrame({ children }: { children: React.ReactNode }) {
     const ro = new ResizeObserver(compute);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [preset.ratio]);
+  }, [preset.ratio, fullscreen]);
 
   const textureClass =
     settings.theme === "literary" && settings.paperGrain
@@ -69,6 +71,7 @@ export function DesktopFrame({ children }: { children: React.ReactNode }) {
   return (
     <div
       ref={stageRef}
+      data-fullscreen={fullscreen}
       className="onion-desktop-stage relative flex h-dvh w-screen items-center justify-center overflow-hidden"
     >
       {/* Soft glass ribbons belong to the original Aqua Lab atmosphere. */}

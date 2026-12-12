@@ -167,7 +167,7 @@ function guessTitleFromFile(f: File | null): string {
   if (!f) return "";
   const cleaned = f.name
     .replace(/\.onion\.json$/i, "")
-    .replace(/\.(txt|md|markdown|html|htm|json)$/i, "")
+    .replace(/\.(txt|md|markdown|html|htm|json|docx)$/i, "")
     .replace(/[_-]+/g, " ")
     .trim();
   return cleaned || "Imported Manuscript";
@@ -220,6 +220,7 @@ function ImportFileModalInner({
     setError("");
     setTitle(guessTitleFromFile(f));
     try {
+      if (f.name.toLowerCase().endsWith(".docx")) { setPreview(""); return; }
       const text = await f.text();
       setPreview(text.slice(0, 420));
     } catch {
@@ -229,7 +230,7 @@ function ImportFileModalInner({
 
   useEffect(() => {
     let cancelled = false;
-    if (initialFile) {
+    if (initialFile && !initialFile.name.toLowerCase().endsWith(".docx")) {
       initialFile
         .text()
         .then((text) => {
@@ -257,7 +258,7 @@ function ImportFileModalInner({
   const handleImport = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file) {
-      setError("Please select a text, Markdown, HTML, or .onion.json file.");
+      setError("Please select a Word, text, Markdown, HTML, or .onion.json file.");
       return;
     }
     setBusy(true);
@@ -324,7 +325,7 @@ function ImportFileModalInner({
           <input
             ref={fileInputRef}
             type="file"
-            accept=".txt,.md,.markdown,.html,.htm,.json,.onion.json,text/plain,text/markdown,text/html,application/json"
+            accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.txt,.md,.markdown,.html,.htm,.json,.onion.json,text/plain,text/markdown,text/html,application/json"
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];
@@ -368,7 +369,7 @@ function ImportFileModalInner({
                   Drop a manuscript here, or click to browse
                 </div>
                 <div className="text-[11px] text-[var(--ink-muted)]">
-                  Supports .txt, .md, .html, and .onion.json (up to 2 MB)
+                  Supports .docx, .txt, .md, .html, and .onion.json (up to 10 MB). Word import keeps text, headings, lists, links, and tables; images and page layout are omitted.
                 </div>
               </div>
             )}

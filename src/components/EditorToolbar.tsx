@@ -53,6 +53,7 @@ import {
   type OnionAlignmentId,
   type OnionTintId,
 } from "@/lib/constants";
+import { ExtraFormattingTools } from "./ExtraFormattingTools";
 import { GhostAlignIcon } from "./GhostAlignIcon";
 
 interface EditorToolbarProps {
@@ -601,6 +602,7 @@ export function EditorToolbar({
           )}
         </div>
 
+        <ExtraFormattingTools editor={editor} />
         <ToolBtn
           title="Clear formatting"
           onClick={() =>

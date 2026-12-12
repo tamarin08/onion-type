@@ -6,6 +6,8 @@ import { ArrowRight, ArrowUpRight, Check, Copy, Download, FileText, LayoutGrid, 
 import type { SerializedDocument } from "@/lib/db-helpers";
 import { ASPECT_RATIO_PRESETS, ONION_TINT_PRESETS, THEME_OPTIONS, computeOnionAlignmentOffsetPx, computeOnionOptics, getFontCssFamily } from "@/lib/constants";
 import { extractPlainText } from "@/lib/sanitize";
+import { FullscreenControl } from "./FullscreenControl";
+import { MindfulMessage } from "./MindfulMessage";
 import { DesktopFrame } from "./DesktopFrame";
 import { OnionLogo } from "./OnionLogo";
 import { AspectRatioDropdown } from "./AppChromeMenus";
@@ -145,7 +147,7 @@ export function HomeView({ initialDocuments }: { initialDocuments: SerializedDoc
     finally { setDeleting(false); }
   };
 
-  const exportDoc = (id: string, format: "md" | "txt" | "html" | "onion") => {
+  const exportDoc = (id: string, format: "md" | "txt" | "html" | "onion" | "docx") => {
     setMenuOpenId(null);
     const link = document.createElement("a");
     link.href = `/api/documents/${id}/export?format=${format}`;
@@ -170,6 +172,7 @@ export function HomeView({ initialDocuments }: { initialDocuments: SerializedDoc
           <div className="chrome-brand"><OnionLogo size={27} /><span>Onion Type</span><small>{mood.room}</small></div>
           <div className="home-chrome-right">
             <span className="studio-status"><i className="status-light" />{savingSettings ? "Saving preferences" : "Workspace ready"}</span>
+            <FullscreenControl />
             <AspectRatioDropdown />
             <button type="button" className="studio-text-button" onClick={() => setSettingsOpen(true)} aria-label="Open Studio Settings"><Settings /><span>Preferences</span></button>
           </div>
@@ -193,6 +196,7 @@ export function HomeView({ initialDocuments }: { initialDocuments: SerializedDoc
               <div className="masthead-art"><ThemeArt theme={settings.theme} /></div>
             </section>
 
+            <MindfulMessage />
             <div className="home-content-grid">
               <section className="library-column" aria-labelledby="library-heading">
                 <div className="section-heading-row">
@@ -282,7 +286,7 @@ function DocActionMenu({ doc, onOpen, onRename, onPin, onDuplicate, onExport, on
   onRename: () => void;
   onPin: () => void;
   onDuplicate: () => void;
-  onExport: (format: "md" | "txt" | "html" | "onion") => void;
+  onExport: (format: "md" | "txt" | "html" | "onion" | "docx") => void;
   onDelete: () => void;
 }) {
   return (
@@ -294,6 +298,7 @@ function DocActionMenu({ doc, onOpen, onRename, onPin, onDuplicate, onExport, on
       <hr />
       <button type="button" role="menuitem" onClick={() => onExport("md")}><Download />Markdown</button>
       <button type="button" role="menuitem" onClick={() => onExport("txt")}><Download />Plain text</button>
+      <button type="button" role="menuitem" onClick={() => onExport("docx")}><Download />Word document (.docx)</button>
       <button type="button" role="menuitem" onClick={() => onExport("html")}><Download />Formatted HTML</button>
       <button type="button" role="menuitem" onClick={() => onExport("onion")}><Download />Onion Type bundle</button>
       <hr />

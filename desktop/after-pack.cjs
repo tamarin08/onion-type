@@ -11,7 +11,10 @@ const path = require("node:path");
 module.exports = async function afterPack(context) {
   const root = context.packager.projectDir;
   const standalone = path.join(root, ".next", "standalone");
-  const target = path.join(context.appOutDir, "resources", "server");
+  const resources = context.electronPlatformName === "darwin"
+    ? path.join(context.appOutDir, context.packager.appInfo.productFilename + ".app", "Contents", "Resources")
+    : path.join(context.appOutDir, "resources");
+  const target = path.join(resources, "server");
   if (!fs.existsSync(path.join(standalone, "server.js"))) {
     throw new Error("Next standalone output is missing. Run npm run build first.");
   }

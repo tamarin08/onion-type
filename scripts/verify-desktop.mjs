@@ -1,3 +1,4 @@
+import { desktopExecutable, desktopArgs } from "./desktop-executable.mjs";
 import { _electron as electron } from "playwright";
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir } from "node:fs/promises";
@@ -11,8 +12,8 @@ const errors = [];
 
 async function launch() {
   const app = await electron.launch({
-    executablePath: process.env.ONION_TEST_EXECUTABLE || path.join(root, "release/win-unpacked/Onion Type.exe"),
-    args: ["--disable-gpu"],
+    executablePath: desktopExecutable(root),
+    args: desktopArgs,
     env: { ...process.env, ONION_TYPE_USER_DATA_DIR: temp, ELECTRON_DISABLE_SECURITY_WARNINGS: "true" },
     timeout: 120000,
   });

@@ -10,8 +10,10 @@ import Superscript from "@tiptap/extension-superscript";
 import Subscript from "@tiptap/extension-subscript";
 import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
+import { TableKit } from "@tiptap/extension-table/kit";
 import Typography from "@tiptap/extension-typography";
 import {
+  Copy,
   Check,
   ChevronLeft,
   History,
@@ -34,6 +36,8 @@ import {
   extractPlainText,
   prepareGhostHtml,
 } from "@/lib/sanitize";
+import { FullscreenControl } from "./FullscreenControl";
+import { MindfulMessage } from "./MindfulMessage";
 import { DesktopFrame } from "./DesktopFrame";
 import { OnionLogo } from "./OnionLogo";
 import { OnionGhostLayer } from "./OnionGhostLayer";
@@ -104,9 +108,29 @@ export function DualPaneEditor({
   // Modals & drawers
   const [advanceOpen, setAdvanceOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [cloneOpen, setCloneOpen] = useState(false);
+  const [cloneError, setCloneError] = useState("");
   const [findOpen, setFindOpen] = useState(false);
   const [passBusy, setPassBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!cloneOpen) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const dialog = document.querySelector<HTMLElement>('[aria-labelledby="trace-title"]');
+    const buttons = () => Array.from(dialog?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? []);
+    buttons()[0]?.focus();
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !passBusy) { event.preventDefault(); setCloneOpen(false); }
+      if (event.key === "Tab") {
+        const items = buttons(); if (!items.length) { event.preventDefault(); return; }
+        if (event.shiftKey && document.activeElement === items[0]) { event.preventDefault(); items.at(-1)?.focus(); }
+        else if (!event.shiftKey && document.activeElement === items.at(-1)) { event.preventDefault(); items[0].focus(); }
+      }
+    };
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("keydown", key); if (document.activeElement === document.body || dialog?.contains(document.activeElement)) previous?.focus(); };
+  }, [cloneOpen, passBusy]);
 
   // Layout refs
   const inactivePaneRef = useRef<HTMLDivElement>(null);
@@ -212,13 +236,13 @@ export function DualPaneEditor({
     };
   }, [doc.id]);
 
-  // Shared prose-focused TipTap extensions (intentionally excludes tables, images, page layout, and placeholders)
+  // Shared prose and semantic-table extensions for both writing layers.
   const makeExtensions = useCallback(
     () => [
       StarterKit.configure({
         heading: { levels: [1, 2, 3] },
         codeBlock: false,
-        link: false,
+        link: { openOnClick: false, autolink: true },
       }),
       TextAlign.configure({
         types: ["heading", "paragraph"],
@@ -229,6 +253,7 @@ export function DualPaneEditor({
       TaskList,
       TaskItem.configure({ nested: true }),
       Typography,
+      TableKit.configure({ table: { resizable: false } }),
     ],
     []
   );
@@ -538,6 +563,30 @@ export function DualPaneEditor({
     }
   };
 
+  const handleTraceForward = async () => {
+    if (!activeEditor || !inactiveEditor) return;
+    setPassBusy(true);
+    setCloneError("");
+    try {
+      putInactiveToSleep();
+      if (!await flushSave()) throw new Error("Save the latest changes before tracing forward.");
+      const source = inactiveEditor.getHTML();
+      if (!activeEditor.isEmpty) {
+        const response = await fetch(`/api/documents/${doc.id}/snapshots`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ label: "Before Trace Forward", inactiveContent: source, activeContent: activeEditor.getHTML() }) });
+        if (!response.ok) throw new Error("The backup could not be saved. Your active draft has been kept.");
+        setSnapshots((await response.json()).snapshots);
+      }
+      activeEditor.commands.setContent(source);
+      setActiveHtml(activeEditor.getHTML());
+      scheduleSave({ activeContent: activeEditor.getHTML() }, 0);
+      if (!await flushSave()) throw new Error("The traced draft is still open. Please retry saving.");
+      setCloneOpen(false);
+      activeEditor.commands.focus("start");
+      showToast("Reference traced into the active draft. The original is untouched.");
+    } catch (error) { const message = error instanceof Error ? error.message : "Could not trace the draft."; setCloneError(message); showToast(message); }
+    finally { setPassBusy(false); }
+  };
+
   const handleSwapPanes = () => {
     putInactiveToSleep();
     const nextInactive = activeHtml;
@@ -660,7 +709,9 @@ export function DualPaneEditor({
               <History className="h-3.5 w-3.5" />
             </button>
 
-            <ExportMenu docId={doc.id} />
+            <button type="button" className="trace-forward-button" aria-label="Trace Forward: copy reference to active draft" title="Trace Forward — copy the reference into your active draft" disabled={passBusy || !hasGhostText} onClick={() => activeEditor?.isEmpty ? void handleTraceForward() : (setCloneError(""), setCloneOpen(true))}><Copy size={14} /><span>Trace Forward</span></button>
+            <ExportMenu docId={doc.id} title={doc.title} beforeExport={flushSave} />
+            <FullscreenControl />
 
             <AspectRatioDropdown />
             <ThemeDropdown compactLabel />
@@ -971,6 +1022,7 @@ export function DualPaneEditor({
             </div>
 
             <div className="hidden shrink-0 items-center sm:flex">
+              <MindfulMessage compact />
               <span>{ratioMeta.label}</span>
             </div>
           </footer>
@@ -983,6 +1035,7 @@ export function DualPaneEditor({
           </div>
         )}
 
+        {cloneOpen && <div className="trace-dialog-backdrop" role="presentation"><section className="trace-dialog" role="dialog" aria-modal="true" aria-labelledby="trace-title"><Copy size={22} /><h2 id="trace-title">Trace the reference forward?</h2><p>This copies the inactive pane into the active pane, including its formatting. Your reference stays untouched. The current active draft will be saved in Pass History before it is replaced.</p>{cloneError && <p role="alert" className="export-error">{cloneError}</p>}<div><button type="button" className="studio-button" disabled={passBusy} onClick={() => setCloneOpen(false)}>Keep writing</button><button type="button" className="studio-button studio-button-primary" disabled={passBusy} onClick={() => void handleTraceForward()}>{passBusy ? "Saving backup…" : "Save backup & trace"}</button></div></section></div>}
         {/* Drawers & Modals */}
         <AdvancePassModal
           open={advanceOpen}

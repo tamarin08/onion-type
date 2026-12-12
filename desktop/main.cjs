@@ -1,6 +1,6 @@
 "use strict";
 
-const { app, BrowserWindow, dialog, shell, session } = require("electron");
+const { app, BrowserWindow, dialog, shell, session, ipcMain, Menu } = require("electron");
 const { spawn } = require("node:child_process");
 const fs = require("node:fs");
 const net = require("node:net");
@@ -67,6 +67,11 @@ async function waitForServer(url, child) {
 }
 
 async function start() {
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    ...(process.platform === "darwin" ? [{ role: "appMenu" }] : []),
+    { label: "Edit", submenu: [{ role: "undo" }, { role: "redo" }, { type: "separator" }, { role: "cut" }, { role: "copy" }, { role: "paste" }, { role: "selectAll" }] },
+    { label: "View", submenu: [{ role: "togglefullscreen", accelerator: process.platform === "darwin" ? "Command+Control+F" : "F11" }] },
+  ]));
   const root = app.isPackaged ? path.join(process.resourcesPath, "server") : path.resolve(__dirname, "../.next/standalone");
   const entry = path.join(root, "server.js");
   if (!fs.existsSync(entry)) throw new Error("The bundled writing service is missing. Reinstall Onion Type.");
@@ -109,9 +114,42 @@ async function start() {
     show: false,
     autoHideMenuBar: true,
     icon: path.join(__dirname, "assets", "icon.png"),
-    webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true },
+    fullscreenable: true,
+    webPreferences: { preload: path.join(__dirname, "preload.cjs"), nodeIntegration: false, contextIsolation: true, sandbox: true },
   });
   mainWindow.setMenuBarVisibility(false);
+  const trusted = event => mainWindow && event.sender === mainWindow.webContents && isLocalUrl(event.sender.getURL());
+  ipcMain.handle("onion:fullscreen-get", event => trusted(event) ? mainWindow.isFullScreen() : false);
+  ipcMain.handle("onion:fullscreen-set", (event, value) => {
+    if (!trusted(event)) throw new Error("Unavailable outside the writing room");
+    mainWindow.setFullScreen(Boolean(value));
+    return Boolean(value);
+  });
+  for (const [name, value] of [["enter-full-screen", true], ["leave-full-screen", false]]) {
+    mainWindow.on(name, () => mainWindow?.webContents.send("onion:fullscreen-changed", value));
+  }
+  mainWindow.webContents.on("before-input-event", (event, input) => {
+    if (input.type !== "keyDown") return;
+    if (input.key === "F11" || ((input.meta || input.control) && input.shift && input.key.toLowerCase() === "f")) {
+      event.preventDefault(); mainWindow.setFullScreen(!mainWindow.isFullScreen());
+    } else if (input.key === "Escape" && mainWindow.isFullScreen()) {
+      event.preventDefault(); mainWindow.setFullScreen(false);
+    }
+  });
+  ipcMain.handle("onion:save-pdf", async (event, data) => {
+    if (!trusted(event) || !/^[a-f0-9-]{36}$/i.test(data?.id) || !["active", "inactive", "both"].includes(data.layer)) throw new Error("Invalid PDF request");
+    const filename = String(data.title || "Manuscript").replace(/[<>:"/\\|?*\x00-\x1f]/g, "-").slice(0, 100) + ".pdf";
+    const choice = await dialog.showSaveDialog(mainWindow, { title: "Save manuscript as PDF", defaultPath: path.join(app.getPath("documents"), filename), filters: [{ name: "PDF document", extensions: ["pdf"] }] });
+    if (choice.canceled || !choice.filePath) return { canceled: true };
+    const printWindow = new BrowserWindow({ show: false, webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true } });
+    try {
+      await printWindow.loadURL(`${serverUrl}/api/documents/${data.id}/export?format=print&layer=${data.layer}`);
+      await printWindow.webContents.executeJavaScript("document.fonts.ready.then(() => true)");
+      const pdf = await printWindow.webContents.printToPDF({ printBackground: true, preferCSSPageSize: true });
+      await fs.promises.writeFile(choice.filePath, pdf);
+      return { canceled: false };
+    } finally { printWindow.destroy(); }
+  });
   mainWindow.once("ready-to-show", () => mainWindow?.show());
   mainWindow.on("close", (event) => {
     if (closeAllowed || !mainWindow || !isLocalUrl(mainWindow.webContents.getURL())) return;
@@ -163,7 +201,7 @@ async function start() {
 
   await waitForServer(serverUrl, server);
   if (mainWindow && !mainWindow.isDestroyed()) {
-    const userAgent = mainWindow.webContents.getUserAgent() + " OnionTypeDesktop/1.0";
+    const userAgent = mainWindow.webContents.getUserAgent() + ` OnionTypeDesktop/${app.getVersion()}`;
     await mainWindow.loadURL(serverUrl, { userAgent });
   }
 }

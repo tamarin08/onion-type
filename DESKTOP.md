@@ -1,32 +1,53 @@
-# Onion Type for Windows
+# Onion Type desktop
 
-## Install and run (Windows 10 or 11, x64)
+## Packages
 
-1. On the Onion Type Home Menu, click **Windows app** to download **Onion-Type-Setup.exe**. If you already have the project files, use the same installer in `public/downloads/`.
-2. Open your Downloads folder, double-click **Onion-Type-Setup.exe**, choose **Only for me**, and follow the installer to **Finish**. This build is unsigned, so Windows may show an unknown-publisher warning; proceed only if you trust the download.
-3. Open **Start**, search for **Onion Type**, and launch it. Use that shortcut on subsequent launches, not the setup file. With the default per-user installation directory, the installed executable is `%LOCALAPPDATA%\Programs\Onion Type\Onion Type.exe`.
+Download a package from [GitHub Releases](https://github.com/tamarin08/onion-type/releases):
 
-No terminal, separate Node.js installation, PostgreSQL service, or running web preview is needed to use the installed app.
+| Platform | Package | Install |
+| --- | --- | --- |
+| Windows 10/11, x64 | `Onion-Type-Setup.exe` | Run the installer; launch Onion Type from Start. |
+| macOS 12+, Apple Silicon | `Onion-Type-1.1.0-mac-arm64.dmg` | Open the disk image and drag Onion Type into Applications. |
+| macOS 12+, Intel | `Onion-Type-1.1.0-mac-x64.dmg` | Open the disk image and drag Onion Type into Applications. |
+| Linux, x64 | `Onion-Type-1.1.0-linux-x64.AppImage` | Make the file executable, then launch it. AppImage requires FUSE support. |
+| Debian/Ubuntu, x64 | `Onion-Type-1.1.0-linux-x64.deb` | Install with the system package installer. System libraries may need to be installed first. |
 
-## About the desktop edition
+The application includes its runtime, fonts, and embedded database and works offline. Packages are unsigned. macOS packages are not notarized; macOS may block the first launch. See [Apple's guidance for opening an app from an unidentified developer](https://support.apple.com/en-us/102445). Windows may display an unknown-publisher warning.
 
-The Windows installer is available at `public/downloads/Onion-Type-Setup.exe` after the packaging script runs. It installs the Onion Type desktop application and creates Start Menu and desktop shortcuts. The app runs offline and stores its database in the current Windows user's application data folder (`%APPDATA%/Onion Type/database`), not inside the installation directory. Uninstalling the program does not deliberately remove that folder. Back up manuscripts using the **Onion Type bundle** export in the app.
+## Fullscreen
 
-## Build the installer
+Use the fullscreen button in the app header or **F11**. On Mac, **Control–Command–F** and **Command–Shift–F** also toggle fullscreen. **Escape** leaves fullscreen. Native fullscreen hides the operating system taskbar or Dock and removes the app's aspect-ratio mat while active. Normal framing returns when fullscreen ends.
 
-From the project root on Windows, with Node.js 22 or later installed:
+## Files and writing
 
-```bash
+- Import Word DOCX, text, Markdown, HTML, and Onion Type bundles (up to 10 MB, with a bounded manuscript text size).
+- Word import keeps text, headings, emphasis, underline, paragraph alignment, hyperlinks, and tables. Images, headers/footers, and Word page layout are omitted.
+- Export either draft or both as Word, PDF, HTML, Markdown, or text. Export an Onion Type bundle to preserve both layers and their drafting options.
+- **Trace Forward** copies the reference text and formatting into the active draft. It keeps the reference and pass number unchanged. When the active draft contains work, confirm the operation; a snapshot is saved before replacement, and a failed backup leaves the active text intact.
+- The writing room includes a supplied mindful message for each day. Messages are bundled locally, selected by the local date, and use February 28 on leap day. They require no account, network request, or AI call.
+
+## Data and backups
+
+The app stores its database outside the installation folder:
+
+- Windows: `%APPDATA%\Onion Type\database`
+- Mac: `~/Library/Application Support/Onion Type/database`
+- Linux: `~/.config/Onion Type/database` (or the equivalent under `XDG_CONFIG_HOME`)
+
+Export Onion Type bundles for backups and transfers. Uninstalling does not deliberately remove the data folder. Documents from a separate web deployment must be exported there and imported here.
+
+## Build and verify
+
+Use Node.js 22 or later on the target OS:
+
+```sh
 npm ci
 npm run desktop:build
+npm run desktop:verify
+npm run desktop:verify-alignment
+npm run desktop:verify-features
 ```
 
-This creates `release/Onion-Type-Setup.exe` and copies it to `public/downloads/Onion-Type-Setup.exe`. The installer targets 64-bit Windows 10 or later. Cross-building the installer on Linux requires Wine with 32-bit and 64-bit support (and an X display or Xvfb). It is intentionally unsigned unless code signing is separately configured; Windows SmartScreen may display a warning for unsigned applications.
+Native packages are written to `release/`. The build uses the current host architecture. `npm run desktop:build -- --dir` creates only an unpacked app for faster local testing. On Linux, the GUI checks need a display or Xvfb plus a window manager; the GitHub workflow demonstrates the setup. Test-only Linux launches disable Chromium's sandbox for the hosted runner, while the normal app keeps its default sandbox configuration.
 
-The desktop app launches its bundled Next.js standalone server on a random loopback-only port using Electron's own Node runtime. PGlite provides a disk-persistent local PostgreSQL database; no external server or Node.js installation is required. The web preview continues to use the configured PostgreSQL connection. The installer does **not** copy the sandbox database or `.env` secrets, so the installed app starts with its own local Tutorial document. Export an `.onion.json` bundle in the web app and import it in the desktop app to transfer an existing manuscript.
-
-## Verification
-
-Run `npm run desktop:verify` after building. To test the packaged app, set `ONION_TEST_EXECUTABLE` to the absolute path of `release/win-unpacked/Onion Type.exe`. Verification uses a temporary profile inside the project and blocks external web access with a local proxy.
-
-The desktop close operation waits for pending manuscript saves, including manuscripts larger than the browser keepalive limit. If saving fails, the window remains open so the draft can be retried.
+Builds exclude environment files, earlier releases, and temporary test profiles. The test suite uses isolated profiles, never the normal manuscript database. The local service binds only to loopback and the renderer is restricted to that local service. Closing the writing window waits for pending manuscript saves; a failed save leaves the draft open.
