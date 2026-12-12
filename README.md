@@ -34,7 +34,7 @@ Download the package for your computer from the **[latest release](https://githu
 | --- | --- | --- |
 | Windows 10 / 11, x64 | `Onion-Type-Setup.exe` | Run setup, then open Onion Type from Start. |
 | macOS 12+, Apple Silicon or Intel | Matching `mac-arm64.dmg` or `mac-x64.dmg` | Open the disk image and drag Onion Type into Applications. |
-| Linux x64 | AppImage or Debian/Ubuntu `.deb` | Make the AppImage executable, or install the Debian package. |
+| Linux x64 | Downloads coming separately | Native builds and checks pass; build from source using [DESKTOP.md](DESKTOP.md). |
 
 The packages are unsigned. Windows may show an unknown-publisher warning; macOS may require the [Open Anyway procedure](https://support.apple.com/en-us/102445). Linux AppImage requires FUSE, and Debian packages may need system dependencies. Once those platform requirements are present, writing works offline.
 
